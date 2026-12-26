@@ -1,5 +1,5 @@
 
-name: Diagnose Termux Build
+name: Build Antigravity Termux APK
 
 on:
   workflow_dispatch:
@@ -12,45 +12,123 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-22.04
+    name: Build Android APK (ARM64)
+    runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout project
-        uses: actions/checkout@v4
+      - name: Checkout Antigravity project
+        uses: actions/checkout@v6
 
-      - name: Clone Termux source
+      - name: Setup Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Verify Java
+        run: |
+          java -version
+          javac -version
+
+      - name: Clone Termux v0.118.3
+        shell: bash
         run: |
           set -euo pipefail
+
           git clone \
             --depth 1 \
             --branch v0.118.3 \
             https://github.com/termux/termux-app.git \
             termux-app
 
-      - name: Diagnose source structure
+          echo "=== Termux source ==="
+          git -C termux-app log -1 --oneline
+
+          echo "=== Main manifest ==="
+          test -f termux-app/app/src/main/AndroidManifest.xml
+
+      - name: Apply Antigravity overlay
         shell: bash
         run: |
           set -euo pipefail
 
-          echo "=== TERMUX ROOT ==="
-          ls -la termux-app
+          python3 patch.py --source termux-app
 
-          echo "=== ANDROID MANIFEST ==="
-          find termux-app \
-            -type f \
-            -name AndroidManifest.xml \
-            -print
+          echo "=== Verify overlay ==="
 
-          echo "=== PROJECT DIRECTORIES ==="
-          find termux-app \
-            -maxdepth 5 \
-            -type d | head -200
+          test -f termux-app/app/src/main/java/com/termux/agy/AgyActivity.java
+          test -f termux-app/app/src/main/assets/agy.html
+          test -f termux-app/app/src/main/assets/pasang-antigravity.sh
+          test -f termux-app/app/src/main/res/drawable/ic_antigravity.xml
 
-          echo "=== GRADLE FILES ==="
-          find termux-app \
-            -maxdepth 4 \
-            -name '*.gradle*' \
-            -print
+          grep -q 'com.termux.agy.AgyActivity' \
+            termux-app/app/src/main/AndroidManifest.xml
 
-          echo "=== SOURCE COMMIT ==="
-          git -C termux-app log -1 --oneline
+          echo "Overlay verification successful."
+
+      - name: Build debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          cd termux-app
+
+          chmod +x gradlew
+
+          export TERMUX_APP_VERSION_NAME="0.118.3+agy.1"
+          export TERMUX_APK_VERSION_TAG="v0.118.3+agy.1-apt-android-7-github-debug"
+          export TERMUX_PACKAGE_VARIANT="apt-android-7"
+
+          ./gradlew \
+            --no-daemon \
+            --stacktrace \
+            assembleDebug
+
+      - name: Verify APK outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          APK_DIR="termux-app/app/build/outputs/apk/debug"
+
+          echo "=== Generated APK files ==="
+          find "$APK_DIR" -maxdepth 1 -name '*.apk' -print
+
+          ARM64_APK=$(find "$APK_DIR" \
+            -maxdepth 1 \
+            -name '*arm64-v8a.apk' \
+            -print -quit)
+
+          if [ -z "$ARM64_APK" ]; then
+            echo "ERROR: ARM64 APK was not generated."
+            exit 1
+          fi
+
+          echo "ARM64 APK found: $ARM64_APK"
+
+      - name: Prepare artifacts and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p artifacts
+
+          find termux-app/app/build/outputs/apk/debug \
+            -maxdepth 1 \
+            -name '*.apk' \
+            -exec cp {} artifacts/ \;
+
+          cd artifacts
+
+          sha256sum *.apk > SHA256SUMS.txt
+
+          echo "=== Final artifacts ==="
+          ls -lh
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: termux-antigravity
+          path: artifacts/*
+          if-no-files-found: error
+          retention-days: 14
