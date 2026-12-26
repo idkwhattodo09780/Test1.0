@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Antigravity</title>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#fff;--panel:#f7f8fa;--panel2:#eef0f3;--text:#202124;--muted:#6b7280;
+  --line:#e5e7eb;--accent:#1a73e8;--accent-soft:#e8f0fe;--danger:#b42318;
+  --user:#f0f4f9;--assistant:#fff;--shadow:0 8px 28px rgba(20,25,35,.10);
+}
+@media(prefers-color-scheme:dark){
+ :root{color-scheme:dark;--bg:#121316;--panel:#191b20;--panel2:#242730;--text:#e8eaed;--muted:#a0a5ae;
+ --line:#30343c;--accent:#8ab4f8;--accent-soft:#202c40;--danger:#ff8a80;--user:#20242b;--assistant:#121316;--shadow:0 8px 28px rgba(0,0,0,.28)}
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+button,textarea,select{font:inherit;color:inherit}
+button{border:0;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+.app{height:100%;height:100dvh;display:flex;flex-direction:column;max-width:980px;margin:0 auto}
+.topbar{height:58px;flex-shrink:0;display:flex;align-items:center;gap:12px;padding:0 14px;border-bottom:1px solid var(--line)}
+.brand{flex:1;min-width:0;font-size:14px;font-weight:650;letter-spacing:.08em}
+.brand small{display:block;color:var(--muted);font-size:10px;font-weight:500;letter-spacing:.04em}
+.iconbtn{background:transparent;border-radius:9px;padding:9px 11px;color:var(--text)}
+.iconbtn:active,.softbtn:active{background:var(--panel2)}
+.outlinebtn{border:1px solid var(--line);border-radius:9px;padding:8px 11px;background:var(--bg);font-size:13px}
+.projectbar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.projectname{min-width:0;flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.subtle{color:var(--muted);font-size:12px;font-weight:400}
+main{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:20px 16px 28px;scrollbar-width:thin}
+.welcome{max-width:640px;margin:13vh auto 0;text-align:center;padding:8px 14px}
+.welcome h1{font-size:24px;line-height:1.25;letter-spacing:-.04em;font-weight:620;margin:0 0 10px}
+.welcome p{color:var(--muted);font-size:14px;margin:0 auto;max-width:430px}
+.message{max-width:760px;margin:0 auto 18px;padding:13px 15px;border:1px solid var(--line);border-radius:15px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+.message.user{background:var(--user);border-color:transparent;margin-left:auto;max-width:min(88%,680px)}
+.message.assistant{background:var(--assistant);margin-right:auto}
+.message.error{border-color:color-mix(in srgb,var(--danger) 40%,var(--line));color:var(--danger)}
+.message-meta{font-size:11px;color:var(--muted);margin-bottom:5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.message-content{white-space:pre-wrap;overflow-wrap:anywhere}
+.message-status{font-size:12px;color:var(--muted);margin-top:10px}
+.message-actions{display:flex;justify-content:flex-end;margin-top:6px}
+.message-actions button{font-size:12px;color:var(--muted);background:transparent;padding:4px 7px;border-radius:6px}
+.setup{max-width:560px;margin:8vh auto;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.setup h2{font-size:19px;margin:0 0 7px;font-weight:620}
+.setup p{margin:0 0 15px;color:var(--muted);font-size:14px}
+.setup .steps{display:grid;gap:12px;margin:17px 0}
+.step{display:flex;gap:12px;align-items:flex-start}
+.stepnum{width:25px;height:25px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--panel2);font-size:12px;font-weight:700}
+.steptext{font-size:14px}
+.primary{background:var(--accent);color:white;border-radius:10px;padding:11px 15px;font-weight:600}
+@media(prefers-color-scheme:dark){.primary{color:#10233e}}
+.softbtn{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 13px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.composer-wrap{flex-shrink:0;padding:8px 12px max(12px,env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+.mode-row{display:flex;align-items:center;gap:9px;margin:0 auto 8px;max-width:760px}
+.mode-row label{font-size:12px;color:var(--muted)}
+select{max-width:100%;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 28px 6px 9px;font-size:12px;outline:none}
+.modehint{font-size:11px;color:var(--muted);margin-left:auto;text-align:right}
+.composer{max-width:760px;margin:0 auto;border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:10px 11px 8px;box-shadow:var(--shadow)}
+.composer:focus-within{border-color:var(--accent)}
+textarea{display:block;width:100%;min-height:46px;max-height:150px;resize:vertical;background:transparent;border:0;outline:0;padding:4px 3px;font-size:15px;line-height:1.5}
+.composer-bottom{display:flex;align-items:center;gap:8px}
+.composer-note{font-size:11px;color:var(--muted);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sendbtn{min-width:76px;background:var(--accent);color:white;border-radius:9px;padding:8px 13px;font-weight:600;font-size:13px}
+@media(prefers-color-scheme:dark){.sendbtn{color:#10233e}}
+.drawer-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.34);z-index:5;display:none}
+.drawer-backdrop.show{display:block}
+.drawer{position:absolute;inset:0 auto 0 0;width:min(84vw,340px);background:var(--panel);padding:16px 12px;display:flex;flex-direction:column;box-shadow:var(--shadow)}
+.drawer-head{display:flex;justify-content:space-between;align-items:center;padding:0 4px 12px;border-bottom:1px solid var(--line)}
+.drawer-head strong{font-size:14px}
+.drawer-tools{display:flex;gap:7px;padding:12px 2px}
+.drawer-tools button{flex:1}
+.history-list{overflow:auto;flex:1}
+.sectionlabel{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.08em;padding:12px 9px 5px;text-transform:uppercase}
+.historyitem{width:100%;display:block;text-align:left;background:transparent;border-radius:9px;padding:10px 9px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.historyitem.active{background:var(--panel2)}
+.drawer-foot{border-top:1px solid var(--line);padding-top:10px}
+.modalback{position:fixed;inset:0;background:rgba(0,0,0,.42);display:none;align-items:center;justify-content:center;padding:20px;z-index:8}
+.modalback.show{display:flex}
+.modal{width:min(100%,430px);padding:18px;border-radius:16px;background:var(--bg);border:1px solid var(--line);box-shadow:var(--shadow)}
+.modal h3{font-size:17px;margin:0 0 8px}
+.modal p{font-size:13px;color:var(--muted);margin:0 0 14px;white-space:pre-wrap}
+.modal input{width:100%;border:1px solid var(--line);border-radius:9px;background:var(--panel);padding:10px;color:var(--text);outline:0;margin:0 0 14px}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px}
+.hidden{display:none!important}
+@media(min-width:700px){main{padding:25px 24px}.composer-wrap{padding-left:20px;padding-right:20px}.projectbar{padding-left:22px;padding-right:22px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <button class="iconbtn" id="historyBtn" aria-label="Buka riwayat">☰</button>
+    <div class="brand">ANTIGRAVITY<small>CLI LOKAL · TERMUX</small></div>
+    <button class="outlinebtn" id="terminalBtn">Terminal</button>
+  </header>
+  <section class="projectbar">
+    <div class="projectname" id="projectLabel">Proyek: utama</div>
+    <button class="outlinebtn" id="projectBtn">Proyek baru</button>
+    <button class="iconbtn" id="newChatBtn" title="Percakapan baru">＋</button>
+  </section>
+  <main id="main" aria-live="polite"></main>
+  <section class="composer-wrap">
+    <div class="mode-row">
+      <label for="modeSelect">Izin agen</label>
+      <select id="modeSelect">
+        <option value="review">Minta tinjau</option>
+        <option value="accept-edits">Izinkan edit proyek</option>
+      </select>
+      <span class="modehint" id="modeHint">Aksi yang butuh izin dapat ditolak.</span>
+    </div>
+    <div class="composer">
+      <textarea id="prompt" rows="2" placeholder="Tulis tugas untuk Antigravity…"></textarea>
+      <div class="composer-bottom">
+        <span class="composer-note" id="composerNote">Berjalan di lingkungan Termux pada perangkat ini.</span>
+        <button class="sendbtn" id="sendBtn">Kirim</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="drawer-backdrop" id="drawerBackdrop">
+  <aside class="drawer">
+    <div class="drawer-head"><strong>Riwayat dan proyek</strong><button class="iconbtn" id="closeDrawer">✕</button></div>
+    <div class="drawer-tools">
+      <button class="softbtn" id="drawerNewChat">＋ Chat baru</button>
+      <button class="softbtn" id="drawerNewProject">＋ Proyek</button>
+    </div>
+    <div class="history-list" id="historyList"></div>
+    <div class="drawer-foot"><button class="softbtn" style="width:100%" id="storageBtn">Penyimpanan</button></div>
+  </aside>
+</div>
+
+<div class="modalback" id="modalBackdrop">
+  <div class="modal">
+    <h3 id="modalTitle"></h3>
+    <p id="modalText"></p>
+    <input id="modalInput" class="hidden" autocomplete="off">
+    <div class="modal-actions">
+      <button class="softbtn" id="modalCancel">Batal</button>
+      <button class="primary" id="modalConfirm">Lanjutkan</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const STORAGE_KEY = 'agy.termux.state.v2';
+let state = {projects:['utama'], chats:[], currentId:null, currentProject:'utama', mode:'review'};
+let appStatus = 'nobash';
+let modalAction = null;
+
+function loadState(){
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    if (saved && Array.isArray(saved.projects) && Array.isArray(saved.chats)) state = {...state, ...saved};
+  } catch (_) {}
+  if (!state.projects.includes('utama')) state.projects.unshift('utama');
+  state.chats = state.chats.filter(c => c && c.id && Array.isArray(c.messages));
+  if (!state.chats.some(c => c.id === state.currentId)) state.currentId = null;
+  if (!state.currentId) createChat(state.currentProject || 'utama', false);
+}
+function save(){
+  try {
+    if (state.chats.length > 80) state.chats = state.chats.slice(0,80);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (_) { toast('Riwayat hampir memenuhi penyimpanan aplikasi.'); }
+}
+function currentChat(){ return state.chats.find(c => c.id === state.currentId) || null; }
+function createChat(project, redraw=true){
+  const projectName = cleanProject(project || 'utama');
+  if (!state.projects.includes(projectName)) state.projects.push(projectName);
+  const chat = {id:String(Date.now()) + Math.random().toString(16).slice(2,7), project:projectName,
+    title:'Percakapan baru', conversationId:'', messages:[], updated:Date.now()};
+  state.chats.unshift(chat); state.currentId=chat.id; state.currentProject=projectName;
+  save(); if(redraw) draw(); return chat;
+}
+function cleanProject(value){
+  const name = String(value || '').trim().replace(/[^A-Za-z0-9_-]/g,'_').slice(0,40);
+  return name || 'utama';
+}
+function esc(value){
+  return String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+}
+function toast(message){ $('composerNote').textContent = message; }
+function refreshStatus(){
+  try { appStatus = Agy.status(); } catch (_) { appStatus='nobash'; }
+  draw();
+}
+function makeSetup(){
+  const wrap = document.createElement('section'); wrap.className='setup';
+  if(appStatus === 'nobash'){
+    wrap.innerHTML = '<h2>Inisialisasi Termux</h2><p>Termux perlu dibuka satu kali agar lingkungan Linux Android selesai disiapkan.</p><div class="steps"><div class="step"><span class="stepnum">1</span><div class="steptext">Tekan tombol Buka Terminal. Tunggu sampai prompt Termux muncul.</div></div><div class="step"><span class="stepnum">2</span><div class="steptext">Kembali ke ikon Antigravity. Status akan diperiksa ulang.</div></div></div><button class="primary" id="setupTerminal">Buka Terminal</button>';
+    return wrap;
+  }
+  wrap.innerHTML = '<h2>Pasang Antigravity CLI</h2><p>CLI akan dipasang di lingkungan Termux pada HP ini. Mode native dipilih agar penggunaan penyimpanan lebih hemat.</p><div class="steps"><div class="step"><span class="stepnum">1</span><div class="steptext">Salin perintah pemasangan, lalu buka Terminal.</div></div><div class="step"><span class="stepnum">2</span><div class="steptext">Tempel perintah dan tekan Enter. Setelah selesai, ketik <code>agy</code> untuk login.</div></div></div><div class="actions"><button class="primary" id="copyInstall">Salin perintah dan buka Terminal</button><button class="softbtn" id="useUbuntu">Mode Ubuntu</button><button class="softbtn" id="recheck">Periksa lagi</button></div><p style="margin-top:14px">Mode Ubuntu/PRoot memakai ruang lebih besar. Gunakan hanya jika mode native tidak berjalan.</p>';
+  return wrap;
+}
+function draw(){
+  const chat = currentChat();
+  if(!chat){ createChat(state.currentProject || 'utama', false); return draw(); }
+  state.currentProject = chat.project;
+  $('projectLabel').textContent = 'Proyek: ' + chat.project;
+  $('modeSelect').value = state.mode;
+  $('modeHint').textContent = state.mode === 'accept-edits' ? 'Agen dapat menulis file proyek.' : 'Aksi yang butuh izin dapat ditolak.';
+  const main = $('main'); main.textContent='';
+  if(appStatus !== 'ok'){
+    main.appendChild(makeSetup());
+    $('setupTerminal')?.addEventListener('click', () => Agy.terminal());
+    $('copyInstall')?.addEventListener('click', () => { Agy.copy('bash ~/pasang-antigravity.sh'); Agy.terminal(); });
+    $('useUbuntu')?.addEventListener('click', () => { Agy.copy('bash ~/pasang-antigravity.sh ubuntu'); Agy.terminal(); });
+    $('recheck')?.addEventListener('click', refreshStatus);
+    $('sendBtn').disabled = true;
+    $('prompt').disabled = true;
+    historyRender(); save(); return;
+  }
+  $('sendBtn').disabled = false;
+  $('prompt').disabled = false;
+  if(chat.messages.length === 0){
+    const welcome = document.createElement('div'); welcome.className='welcome';
+    welcome.innerHTML = '<h1>Apa yang ingin kamu bangun?</h1><p>Antigravity berjalan lewat CLI di perangkat ini. Setiap proyek memiliki folder kerja sendiri di <code>~/proyek/</code>.</p>';
+    main.appendChild(welcome);
+  }
+  chat.messages.forEach((message, index) => {
+    const node = document.createElement('article');
+    node.className = 'message ' + (message.role === 'user' ? 'user' : 'assistant') + (message.error ? ' error' : '');
+    const role = document.createElement('div'); role.className='message-meta'; role.textContent = message.role === 'user' ? 'Kamu' : 'Antigravity'; node.appendChild(role);
+    const content = document.createElement('div'); content.className='message-content'; content.textContent = message.content || (message.status === 'working' ? 'Menyiapkan agen…' : ''); node.appendChild(content);
+    if(message.status === 'working'){
+      const progress = document.createElement('div'); progress.className='message-status';
+      progress.textContent = message.progress || 'Agen sedang bekerja…'; node.appendChild(progress);
+    }
+    if(message.error){ const error = document.createElement('div'); error.className='message-status'; error.textContent=message.error; node.appendChild(error); }
+    if(message.role !== 'user' && message.content){
+      const actions=document.createElement('div');actions.className='message-actions';
+      const copy=document.createElement('button');copy.textContent='Salin jawaban';copy.addEventListener('click',()=>Agy.copy(message.content));actions.appendChild(copy);node.appendChild(actions);
+    }
+    main.appendChild(node);
+  });
+  if(chat.messages.some(m => m.status === 'working')){
+    $('sendBtn').textContent='Hentikan'; $('sendBtn').classList.add('stop');
+  } else { $('sendBtn').textContent='Kirim'; $('sendBtn').classList.remove('stop'); }
+  main.scrollTop=main.scrollHeight;
+  historyRender(); save();
+}
+function historyRender(){
+  const box=$('historyList');box.textContent='';
+  const projects=[...state.projects];
+  projects.forEach(project=>{
+    const label=document.createElement('div');label.className='sectionlabel';label.textContent=project;box.appendChild(label);
+    state.chats.filter(c=>c.project===project).forEach(chat=>{
+      const item=document.createElement('button');item.className='historyitem'+(chat.id===state.currentId?' active':'');
+      item.textContent=chat.title || 'Percakapan baru';
+      item.addEventListener('click',()=>{state.currentId=chat.id;state.currentProject=chat.project;closeDrawer();draw();});
+      box.appendChild(item);
+    });
+  });
+}
+function openDrawer(){ $('drawerBackdrop').classList.add('show'); historyRender(); }
+function closeDrawer(){ $('drawerBackdrop').classList.remove('show'); }
+function openModal(title,text,inputPlaceholder,actionLabel,action){
+  $('modalTitle').textContent=title;$('modalText').textContent=text;
+  const input=$('modalInput');input.value='';input.placeholder=inputPlaceholder||'';input.classList.toggle('hidden',!inputPlaceholder);
+  $('modalConfirm').textContent=actionLabel||'Lanjutkan';modalAction=action;
+  $('modalBackdrop').classList.add('show');if(inputPlaceholder)input.focus();
+}
+function closeModal(){ $('modalBackdrop').classList.remove('show');modalAction=null; }
+function createProject(){
+  closeDrawer();
+  openModal('Buat proyek','Nama ini menjadi nama folder kerja di ~/proyek/. Gunakan huruf, angka, garis bawah, atau tanda hubung.','nama-proyek','Buat',value=>{
+    const project=cleanProject(value);createChat(project);toast('Proyek '+project+' dibuat.');
+  });
+}
+function send(){
+  const chat=currentChat();
+  if(chat.messages.some(m=>m.status==='working')){ Agy.stop(); toast('Mengirim perintah berhenti…'); return; }
+  const prompt=$('prompt').value.trim();if(!prompt)return;
+  const mode=state.mode;
+  let text='Kirim tugas ini ke Antigravity di folder proyek “'+chat.project+'”?';
+  if(mode==='accept-edits') text+='\n\nMode edit aktif. Agen boleh membuat dan mengubah file di folder proyek. Periksa hasilnya setelah selesai.';
+  else text+='\n\nMode tinjau aktif. Dalam mode headless, aksi yang memerlukan persetujuan interaktif dapat ditolak.';
+  if(!confirm(text))return;
+  if(mode==='accept-edits' && !confirm('Konfirmasi kedua: izinkan Antigravity mengedit file di proyek “'+chat.project+'”?'))return;
+  if(!chat.messages.length)chat.title=prompt.slice(0,44)+(prompt.length>44?'…':'');
+  chat.messages.push({role:'user',content:prompt});
+  chat.messages.push({role:'assistant',content:'',status:'working',progress:'Menghubungkan ke CLI…'});
+  chat.updated=Date.now();$('prompt').value='';draw();
+  Agy.run(chat.id,chat.project,prompt,chat.conversationId||'',mode);
+}
+function agyAgentEvent(chatId,kind,text,error,conversationId,code,status){
+  const chat=state.chats.find(c=>c.id===chatId);if(!chat)return;
+  if(conversationId)chat.conversationId=conversationId;
+  const message=[...chat.messages].reverse().find(m=>m.role==='assistant' && (m.status==='working'||m.status==='done'||m.status==='error'));
+  if(!message)return;
+  if(kind==='delta'){
+    message.content=(message.content||'')+text;
+    message.progress='Antigravity sedang menulis jawaban…';
+  } else if(kind==='status'){
+    message.progress=text;
+  } else if(kind==='done'){
+    if(!message.content && text)message.content=text;
+    message.status=status==='SUCCESS' && code===0 ? 'done':'error';
+    message.progress='';
+    if(message.status==='error')message.error=error || ('Proses selesai dengan status '+status+' dan kode '+code+'.');
+    chat.updated=Date.now();
+  }
+  save();if(chat.id===state.currentId)draw();else historyRender();
+}
+function agyStorageResult(output,cleaned){
+  openModal(cleaned?'Penyimpanan dibersihkan':'Penggunaan penyimpanan',output+(cleaned?'\n\nCache aplikasi dan log lama dibersihkan. Proyek dan data login tidak dihapus.':'\n\nBersihkan cache dan log? Proyek dan data login tidak dihapus.'),'','Tutup',()=>{});
+  if(!cleaned){$('modalConfirm').textContent='Bersihkan';modalAction=()=>{closeModal();Agy.storage(true);};}
+}
+
+$('historyBtn').addEventListener('click',openDrawer);
+$('closeDrawer').addEventListener('click',closeDrawer);
+$('drawerBackdrop').addEventListener('click',event=>{if(event.target===$('drawerBackdrop'))closeDrawer();});
+$('terminalBtn').addEventListener('click',()=>Agy.terminal());
+$('projectBtn').addEventListener('click',createProject);
+$('newChatBtn').addEventListener('click',()=>createChat(state.currentProject));
+$('drawerNewChat').addEventListener('click',()=>{createChat(state.currentProject);closeDrawer();});
+$('drawerNewProject').addEventListener('click',createProject);
+$('storageBtn').addEventListener('click',()=>{closeDrawer();Agy.storage(false);});
+$('sendBtn').addEventListener('click',send);
+$('modeSelect').addEventListener('change',event=>{state.mode=event.target.value;save();draw();});
+$('modalCancel').addEventListener('click',closeModal);
+$('modalConfirm').addEventListener('click',()=>{const action=modalAction;const value=$('modalInput').value;closeModal();if(action)action(value);});
+$('modalBackdrop').addEventListener('click',event=>{if(event.target===$('modalBackdrop'))closeModal();});
+$('prompt').addEventListener('keydown',event=>{
+  if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();send();}
+});
+window.addEventListener('pageshow',refreshStatus);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshStatus();});
+loadState();refreshStatus();
+</script>
+</body>
+</html>
