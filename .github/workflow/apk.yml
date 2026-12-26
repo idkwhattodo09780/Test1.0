@@ -1,0 +1,82 @@
+name: Build Antigravity Termux APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Android APK (arm64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TERMUX_REF: v0.118.3
+      TERMUX_APP_VERSION_NAME: 0.118.3-agy.1
+      TERMUX_APK_VERSION_TAG: 0.118.3-agy.1-github-debug
+      TERMUX_SPLIT_APKS_FOR_DEBUG_BUILDS: 1
+
+    steps:
+      - name: Checkout this project
+        uses: actions/checkout@v4
+
+      - name: Set up Java 11
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+
+      - name: Install Android NDK required by Termux
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" --install 'ndk;22.1.7171670'
+
+      - name: Fetch pinned Termux source and apply Antigravity overlay
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch "$TERMUX_REF" https://github.com/termux/termux-app.git termux
+          python3 patch.py --source termux
+
+      - name: Build debug APK
+        shell: bash
+        working-directory: termux
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Collect and checksum arm64 APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_DIR='termux/app/build/outputs/apk/debug'
+          APK="$APK_DIR/termux-app_${TERMUX_APK_VERSION_TAG}_arm64-v8a.apk"
+          if [[ ! -f "$APK" ]]; then
+            echo 'APK arm64 tidak ditemukan. Isi folder hasil build:'
+            find "$APK_DIR" -maxdepth 1 -type f -print || true
+            exit 1
+          fi
+          mkdir -p dist
+          cp "$APK" dist/Antigravity-Termux-arm64-v8a.apk
+          (cd dist && sha256sum Antigravity-Termux-arm64-v8a.apk > SHA256SUMS.txt)
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: antigravity-termux-apk
+          path: |
+            dist/Antigravity-Termux-arm64-v8a.apk
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
