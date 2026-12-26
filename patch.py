@@ -1,14 +1,13 @@
-#!/usr/bin/env python3
-"""Apply the Antigravity launcher overlay to a checked-out Termux source tree."""
-from __future__ import annotations
 
+#!/usr/bin/env python3
+from pathlib import Path
 import argparse
 import shutil
-from pathlib import Path
+import sys
 
 ACTIVITY_NAME = "com.termux.agy.AgyActivity"
+
 ACTIVITY_BLOCK = '''
-        <!-- Antigravity companion launcher. The Termux launcher remains available. -->
         <activity
             android:name="com.termux.agy.AgyActivity"
             android:label="Antigravity"
@@ -26,45 +25,65 @@ ACTIVITY_BLOCK = '''
         </activity>
 '''
 
-
-def require_file(path: Path) -> None:
-    if not path.is_file():
-        raise SystemExit(f"File wajib tidak ditemukan: {path}")
-
-
-def main() -> None:
+def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--source", default="termux", help="Folder hasil clone termux-app")
+    parser.add_argument("--source", default="termux")
     args = parser.parse_args()
 
+    root = Path(__file__).resolve().parent
     project = Path(args.source).resolve()
-    manifest = project / "app/src/main/AndroidManifest.xml"
     main_src = project / "app/src/main"
-    require_file(manifest)
-    for item in ("AgyActivity.java", "agy.html", "pasang-antigravity.sh", "ic_antigravity.xml"):
-        require_file(Path("app") / item if item != "ic_antigravity.xml" else Path("app/res/drawable") / item)
+
+    manifest = main_src / "AndroidManifest.xml"
+
+    required = [
+        root / "AgyActivity.java",
+        root / "agy.html",
+        root / "pasang-antigravity.sh",
+        root / "ic_antigravity.xml",
+        manifest,
+    ]
+
+    for file in required:
+        if not file.is_file():
+            sys.exit(f"ERROR: File tidak ditemukan: {file}")
 
     text = manifest.read_text(encoding="utf-8")
+
     if ACTIVITY_NAME not in text:
         closing = "    </application>"
+
         if text.count(closing) != 1:
-            raise SystemExit("Struktur AndroidManifest.xml tidak sesuai. Patch dihentikan.")
-        text = text.replace(closing, ACTIVITY_BLOCK + closing, 1)
+            sys.exit("ERROR: Struktur AndroidManifest.xml tidak sesuai.")
+
+        text = text.replace(
+            closing,
+            ACTIVITY_BLOCK + closing,
+            1
+        )
+
         manifest.write_text(text, encoding="utf-8")
 
     destinations = {
-        Path("app/AgyActivity.java"): main_src / "java/com/termux/agy/AgyActivity.java",
-        Path("app/agy.html"): main_src / "assets/agy.html",
-        Path("app/pasang-antigravity.sh"): main_src / "assets/pasang-antigravity.sh",
-        Path("app/res/drawable/ic_antigravity.xml"): main_src / "res/drawable/ic_antigravity.xml",
+        root / "AgyActivity.java":
+            main_src / "java/com/termux/agy/AgyActivity.java",
+
+        root / "agy.html":
+            main_src / "assets/agy.html",
+
+        root / "pasang-antigravity.sh":
+            main_src / "assets/pasang-antigravity.sh",
+
+        root / "ic_antigravity.xml":
+            main_src / "res/drawable/ic_antigravity.xml",
     }
+
     for source, destination in destinations.items():
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, destination)
+        print(f"OK: {source.name} -> {destination}")
 
-    print("Overlay Antigravity berhasil diterapkan ke", project)
-    print("Launcher Termux asli tetap dipertahankan.")
-
+    print("Antigravity overlay berhasil diterapkan!")
 
 if __name__ == "__main__":
     main()
