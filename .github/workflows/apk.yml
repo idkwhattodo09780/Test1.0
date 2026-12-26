@@ -1,4 +1,5 @@
-name: Build Android APK (arm64)
+
+name: Diagnose Termux Build
 
 on:
   workflow_dispatch:
@@ -14,83 +15,42 @@ jobs:
     runs-on: ubuntu-22.04
 
     steps:
-      - name: Checkout this project
+      - name: Checkout project
         uses: actions/checkout@v4
 
-      - name: Set up Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Install Android NDK required by Termux
+      - name: Clone Termux source
         run: |
           set -euo pipefail
-          export DEBIAN_FRONTEND=noninteractive
-
-          sudo apt-get update
-          sudo apt-get install -y \
-            wget curl git unzip zip \
-            python3 python3-pip \
-            build-essential cmake ninja-build \
-            pkg-config autoconf automake libtool \
-            gettext
-
-          java -version
-
-            - name: Diagnose Termux source structure
-        shell: bash
-        run: |
-          set -euxo pipefail
-
-          echo "=== Folder hasil clone ==="
-          ls -la termux
-
-          echo "=== Semua AndroidManifest.xml ==="
-          find termux -type f -name AndroidManifest.xml -print
-
-          echo "=== Struktur folder awal ==="
-          find termux -maxdepth 5 -type d | head -200
-
-          echo "=== Git commit ==="
-          git -C termux log -1 --oneline
-        run: |
-          set -euo pipefail
-
           git clone \
             --depth 1 \
             --branch v0.118.3 \
             https://github.com/termux/termux-app.git \
             termux-app
 
-          python3 patch.py
-
-      - name: Build debug APK
-        working-directory: termux-app
-        run: |
-          set -euo pipefail
-          ./gradlew assembleDebug --stacktrace
-
-      - name: Collect and checksum arm64 APK
+      - name: Diagnose source structure
+        shell: bash
         run: |
           set -euo pipefail
 
-          mkdir -p artifacts
+          echo "=== TERMUX ROOT ==="
+          ls -la termux-app
 
-          find termux-app/app/build/outputs/apk \
-            -name '*arm64-v8a*.apk' \
-            -exec cp {} artifacts/ \;
+          echo "=== ANDROID MANIFEST ==="
+          find termux-app \
+            -type f \
+            -name AndroidManifest.xml \
+            -print
 
-          if [ -z "$(ls -A artifacts)" ]; then
-            echo "ERROR: ARM64 APK not found"
-            exit 1
-          fi
+          echo "=== PROJECT DIRECTORIES ==="
+          find termux-app \
+            -maxdepth 5 \
+            -type d | head -200
 
-          sha256sum artifacts/*.apk > artifacts/SHA256SUMS.txt
+          echo "=== GRADLE FILES ==="
+          find termux-app \
+            -maxdepth 4 \
+            -name '*.gradle*' \
+            -print
 
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: termux-antigravity
-          path: artifacts/*
-          if-no-files-found: error
+          echo "=== SOURCE COMMIT ==="
+          git -C termux-app log -1 --oneline
