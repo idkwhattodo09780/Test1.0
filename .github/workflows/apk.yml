@@ -38,7 +38,22 @@ jobs:
 
           java -version
 
-      - name: Fetch pinned Termux source and apply Antigravity overlay
+            - name: Diagnose Termux source structure
+        shell: bash
+        run: |
+          set -euxo pipefail
+
+          echo "=== Folder hasil clone ==="
+          ls -la termux
+
+          echo "=== Semua AndroidManifest.xml ==="
+          find termux -type f -name AndroidManifest.xml -print
+
+          echo "=== Struktur folder awal ==="
+          find termux -maxdepth 5 -type d | head -200
+
+          echo "=== Git commit ==="
+          git -C termux log -1 --oneline
         run: |
           set -euo pipefail
 
